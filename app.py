@@ -7,7 +7,7 @@ from datetime import datetime
 app = Flask(__name__)
 
 # Connecting to MongoDB (it uses Docker container name)
-client = pymongo.MongoClient("mongodb://mongodb:27017/")
+client = pymongo.MongoClient("mongodb://localhost:27017/")
 db = client["survey_db"]
 surveys = db["surveys"]
 
