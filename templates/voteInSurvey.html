@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Vote</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <h1>Vote</h1>
+    <p><strong>Question:</strong> {{ survey.question }}</p>
+    <form method="POST" id="vote-form">
+        <input type="radio" name="vote" value="yes" required> Yes<br>
+        <input type="radio" name="vote" value="no"> No<br>
+        <button type="submit">Submit Vote</button>
+    </form>
+    <script src="/static/scripts.js"></script>
+</body>
+</html>
