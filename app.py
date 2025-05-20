@@ -21,7 +21,7 @@ def create_survey():
     if request.method == "POST":
         question = request.form["question"]
         survey_id = str(datetime.now().timestamp())
-        vote_url = url_for("vote_survey", survey_id=survey_id, _external=True)
+        vote_url = f"http://192.168.178.29:5000/vote/{survey_id}"
         
         # Generate QR code
         qr = qrcode.QRCode(version=1, box_size=10, border=5)
@@ -30,6 +30,7 @@ def create_survey():
         qr_img = qr.make_image(fill="black", back_color="white")
         qr_path = f"static/qr_{survey_id}.png"
         qr_img.save(qr_path)
+        qr_path = f"/static/qr_{survey_id}.png"
         
         # Save survey to MongoDB
         surveys.insert_one({
