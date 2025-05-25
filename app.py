@@ -7,7 +7,7 @@ from datetime import datetime
 app = Flask(__name__)
 
 # Connecting to MongoDB (it uses Docker container name)
-client = pymongo.MongoClient("mongodb://localhost:27017/")
+client = pymongo.MongoClient("mongodb://mongodb:27017/")
 db = client["survey_db"]
 surveys = db["surveys"]
 
@@ -21,7 +21,7 @@ def create_survey():
     if request.method == "POST":
         question = request.form["question"]
         survey_id = str(datetime.now().timestamp())
-        vote_url = f"http://192.168.178.29:5000/vote/{survey_id}"
+        vote_url = f"http://192.168.186.3:5000/vote/{survey_id}"
         
         # Generate QR code
         qr = qrcode.QRCode(version=1, box_size=10, border=5)
