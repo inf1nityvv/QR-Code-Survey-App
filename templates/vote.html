@@ -8,8 +8,9 @@
     <h1>Vote</h1>
     <p><strong>Question:</strong> {{ survey.question }}</p>
     <form method="POST" id="vote-form">
-        <input type="radio" name="vote" value="yes" required> Yes<br>
-        <input type="radio" name="vote" value="no"> No<br>
+        <label class="radio-label"><input type="radio" name="vote" value="yes" required>Yes</label>
+        <label class="radio-label"><input type="radio" name="vote" value="no">No</label>
+
         <button type="submit">Submit Vote</button>
     </form>
     <script src="/static/scripts.js"></script>
