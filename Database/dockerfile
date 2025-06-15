@@ -1,14 +1,14 @@
 FROM ubuntu:24.04
 
-# Installing required dependencies
+
 RUN apt-get update && apt-get install -y curl tar ca-certificates
 
-# Downloading and installing MongoDB
+
 RUN curl -LO https://fastdl.mongodb.org/linux/mongodb-linux-aarch64-ubuntu2404-8.0.10.tgz \
  && tar -xvzf mongodb-linux-aarch64-ubuntu2404-8.0.10.tgz \
  && mv mongodb-linux-aarch64-ubuntu2404-8.0.10/bin/* /usr/local/bin/ 
 
-# Create MongoDB data directory
+
 RUN mkdir -p /data/db
 
 EXPOSE 27017
