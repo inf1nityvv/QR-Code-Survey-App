@@ -2,12 +2,15 @@ from flask import Flask, render_template, request, redirect, url_for
 import pymongo
 import qrcode
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
+import threading
+import time 
 
 app = Flask(__name__)
 
-# Connecting to MongoDB (it uses Docker container name)
-client = pymongo.MongoClient("mongodb://localhost:27017/")
+# Connecting to MongoDB using environment variable
+mongo_uri = os.environ.get('MONGO_URI', 'mongodb://localhost:27017/')  # Modified to use env variable
+client = pymongo.MongoClient(mongo_uri)
 db = client["survey_db"]
 surveys = db["surveys"]
 
@@ -15,13 +18,31 @@ surveys = db["surveys"]
 if not os.path.exists("static"):
     os.makedirs("static")
 
+# Cleanup expired surveys (QR codes and database entries)
+def cleanup_expired_surveys():
+    while True:
+        expiration_time = datetime.now() - timedelta(hours=24)
+        expired_surveys = surveys.find({"created_at": {"$lt": expiration_time}})
+        for survey in expired_surveys:
+            qr_path = survey.get("qr_path", "").lstrip("/")
+            if qr_path and os.path.exists(qr_path):
+                try:
+                    os.remove(qr_path)
+                except OSError:
+                    pass
+            surveys.delete_one({"survey_id": survey["survey_id"]})
+        time.sleep(1800)  # Checking every 30 minutes
+
+# Starting cleanup thread
+threading.Thread(target=cleanup_expired_surveys, daemon=True).start()  # Added to start cleanup
+
 # Create survey page
 @app.route("/create", methods=["GET", "POST"])
 def create_survey():
     if request.method == "POST":
         question = request.form["question"]
         survey_id = str(datetime.now().timestamp())
-        vote_url = f"http://172.20.10.2:5000/vote/{survey_id}"
+        vote_url = f"http://{os.environ.get('LOAD_BALANCER_HOST', '172.20.10.2:5000')}/vote/{survey_id}"  # Modified to use env variable
         
         # Generate QR code
         qr = qrcode.QRCode(version=1, box_size=10, border=5)
@@ -30,7 +51,7 @@ def create_survey():
         qr_img = qr.make_image(fill="black", back_color="white")
         qr_path = f"static/qr_{survey_id}.png"
         qr_img.save(qr_path)
-        qr_path = f"/static/qr_{survey_id}.png"
+        qr_db_path = f"/static/qr_{survey_id}.png"  # Renamed variable to avoid conflict
         
         # Save survey to MongoDB
         surveys.insert_one({
@@ -38,8 +59,9 @@ def create_survey():
             "question": question,
             "yes": 0,
             "no": 0,
-            "qr_path": qr_path,
-            "vote_url": vote_url
+            "qr_path": qr_db_path,
+            "vote_url": vote_url,
+            "created_at": datetime.now()  # Added timestamp
         })
         return redirect(url_for("results", survey_id=survey_id))
     return render_template("create.html")

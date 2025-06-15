@@ -3,3 +3,6 @@ __pycache__/
 venv/
 *.log
 .DS_Store
+static/qr_*.png
+mongo-data/ 
+.env
