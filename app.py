@@ -31,7 +31,7 @@ def cleanup_expired_surveys():
                 except OSError:
                     pass
             surveys.delete_one({"survey_id": survey["survey_id"]})
-        time.sleep(1800)  # Checking every 30 minutes
+        time.sleep(600)  # Checking every 10 minutes
 
 # Starting cleanup thread
 threading.Thread(target=cleanup_expired_surveys, daemon=True).start()  # Added to start cleanup
