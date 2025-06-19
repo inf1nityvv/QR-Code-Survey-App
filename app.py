@@ -21,7 +21,7 @@ if not os.path.exists("static"):
 # Cleanup expired surveys (QR codes and database entries)
 def cleanup_expired_surveys():
     while True:
-        expiration_time = datetime.now() - timedelta(hours=24)
+        expiration_time = datetime.now() - timedelta(hours=3)
         expired_surveys = surveys.find({"created_at": {"$lt": expiration_time}})
         for survey in expired_surveys:
             qr_path = survey.get("qr_path", "").lstrip("/")
@@ -31,7 +31,7 @@ def cleanup_expired_surveys():
                 except OSError:
                     pass
             surveys.delete_one({"survey_id": survey["survey_id"]})
-        time.sleep(600)  # Checking every 10 minutes
+        time.sleep(3600)  # Checking every 1 hour
 
 # Starting cleanup thread
 threading.Thread(target=cleanup_expired_surveys, daemon=True).start()  # Added to start cleanup
