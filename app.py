@@ -5,6 +5,8 @@ import os
 from datetime import datetime, timedelta
 import threading
 import time 
+from dotenv import load_dotenv
+load_dotenv()
 
 app = Flask(__name__, static_folder="static", static_url_path="/static")
 
@@ -43,7 +45,7 @@ def create_survey():
     if request.method == "POST":
         question = request.form["question"]
         survey_id = str(datetime.now().timestamp())
-        vote_url = f"http://{os.environ.get('LOAD_BALANCER_HOST', '172.20.10.2:5000')}/vote/{survey_id}"  # Modified to use env variable
+        vote_url = f"http://{os.environ.get('LOAD_BALANCER_HOST')}/vote/{survey_id}"  # Modified to use env variable
         
         # Generate QR code
         qr = qrcode.QRCode(version=1, box_size=10, border=5)

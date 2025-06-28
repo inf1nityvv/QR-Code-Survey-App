@@ -85,7 +85,7 @@ spec:
             - name: MONGO_URI
               value: "mongodb://mongodb.survey-app-bakdaulet.svc.cluster.local:27017/CloudProject"
             - name: LOAD_BALANCER_HOST
-              value: "192.168.49.2:30007"
+              value: "172.20.10.2:5000"
 
 ---
 apiVersion: v1
