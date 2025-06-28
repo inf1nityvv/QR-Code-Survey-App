@@ -6,7 +6,8 @@ from datetime import datetime, timedelta
 import threading
 import time 
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder="static", static_url_path="/static")
+
 
 # Connecting to MongoDB using environment variable
 mongo_uri = os.environ.get('MONGO_URI', 'mongodb://localhost:27017/')  # Modified to use env variable
@@ -37,7 +38,7 @@ def cleanup_expired_surveys():
 threading.Thread(target=cleanup_expired_surveys, daemon=True).start()  # Added to start cleanup
 
 # Create survey page
-@app.route("/create", methods=["GET", "POST"])
+@app.route("/", methods=["GET", "POST"])
 def create_survey():
     if request.method == "POST":
         question = request.form["question"]
