@@ -1,46 +1,63 @@
 version: '3.8'
 
 services:
-  app1:
+  loadbalancer:
+    build:
+      context: ./HAProxy
+    depends_on:
+      - application1
+      - application2
+    ports:
+      - "80:80"  # bind to all interfaces
+    volumes:
+      - ./HAProxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    networks:
+      - frontend
+      
+  application1:
     build:
       context: .
+    container_name: application1
+    environment:
+      - MONGO_URI=mongodb://db:27017/
+    depends_on:
+      - db
     ports:
       - "5000:5000"
-    environment:
-      - MONGO_URI=mongodb://db:27017/
-    depends_on:
-      - db
     networks:
-      - networkFirst
-      - networkSecond
+      - frontend
+      - backend
   
-  app2:
+  application2:
     build:
       context: .
-    ports:
-      - "5001:5000"
+    container_name: application2
     environment:
       - MONGO_URI=mongodb://db:27017/
     depends_on:
       - db
+    ports:
+      - "5001:5000"
     networks:
-      - networkFirst
-      - networkSecond
+      - frontend
+      - backend
 
   db:
     build:
       context: ./Database
+    container_name: db
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     volumes:
       - mongo-data:/data/db
     networks:
-      - networkFirst
+      - backend
+    
   
 
 volumes:
   mongo-data:
 
 networks:
-  networkFirst:
-  networkSecond:
+  frontend:
+  backend:
