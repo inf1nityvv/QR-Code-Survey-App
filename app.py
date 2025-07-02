@@ -3,11 +3,13 @@ import pymongo
 import qrcode
 import os
 from datetime import datetime, timedelta
+from pytz import timezone
 import threading
 import time 
 from dotenv import load_dotenv
 load_dotenv()
 from io import BytesIO
+
 
 app = Flask(__name__, static_folder="static", static_url_path="/static")
 
@@ -25,7 +27,8 @@ if not os.path.exists("static"):
 # Cleanup expired surveys (QR codes and database entries)
 def cleanup_expired_surveys():
     while True:
-        expiration_time = datetime.now() - timedelta(hours=3)
+        tz = timezone("Europe/Berlin")
+        expiration_time = datetime.now(tz) - timedelta(hours=3)
         expired_surveys = surveys.find({"created_at": {"$lt": expiration_time}})
         for survey in expired_surveys:
             qr_path = survey.get("qr_path", "").lstrip("/")
@@ -65,7 +68,7 @@ def create_survey():
             "no": 0,
             "qr_path": qr_db_path,
             "vote_url": vote_url,
-            "created_at": datetime.now()  # Added timestamp
+            "created_at": datetime.now(timezone("Europe/Berlin"))  # Added timestamp
         })
         return redirect(url_for("results", survey_id=survey_id))
     return render_template("create.html")
