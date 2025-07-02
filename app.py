@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, render_template, request, redirect, url_for, send_file
 import pymongo
 import qrcode
 import os
@@ -7,6 +7,7 @@ import threading
 import time 
 from dotenv import load_dotenv
 load_dotenv()
+from io import BytesIO
 
 app = Flask(__name__, static_folder="static", static_url_path="/static")
 
@@ -91,6 +92,24 @@ def vote_survey(survey_id):
             surveys.update_one({"survey_id": survey_id}, {"$inc": {"no": 1}})
         return redirect(url_for("results", survey_id=survey_id))
     return render_template("vote.html", survey=survey)
+
+
+@app.route("/qr/<survey_id>")
+def serve_qr_fallback(survey_id):
+    survey = surveys.find_one({"survey_id": survey_id})
+    if not survey:
+        return "Survey not found", 404
+
+    # Re-generate QR dynamically
+    qr = qrcode.QRCode(version=1, box_size=10, border=5)
+    qr.add_data(survey["vote_url"])
+    qr.make(fit=True)
+    img = qr.make_image(fill="black", back_color="white")
+
+    buf = BytesIO()
+    img.save(buf, format="PNG")
+    buf.seek(0)
+    return send_file(buf, mimetype="image/png")
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)

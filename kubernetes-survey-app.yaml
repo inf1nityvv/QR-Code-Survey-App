@@ -85,7 +85,7 @@ spec:
             - name: MONGO_URI
               value: "mongodb://mongodb.survey-app-bakdaulet.svc.cluster.local:27017/CloudProject"
             - name: LOAD_BALANCER_HOST
-              value: "172.20.10.2:5000"
+              value: "survey-app.local"
 
 ---
 apiVersion: v1
@@ -94,11 +94,31 @@ metadata:
   name: application
   namespace: survey-app-bakdaulet
 spec:
-  type: NodePort
   selector:
     app: application
   ports:
     - port: 5000
       targetPort: 5000
-      nodePort: 30007
-       
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: survey-app-ingress
+  namespace: survey-app-bakdaulet
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  rules:
+    - host: survey-app.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: application
+                port:
+                  number: 5000
+
+---

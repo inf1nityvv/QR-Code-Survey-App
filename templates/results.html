@@ -7,7 +7,8 @@
 <body>
     <h1>Survey Results</h1>
     <p><strong>Question:</strong> {{ survey.question }}</p>
-    <img src="{{ survey.qr_path }}" alt="QR Code">
+    <img src="{{ survey.qr_path or '/qr/' + survey.survey_id }}" alt="QR Code"
+     onerror="this.onerror=null; this.src='/qr/{{ survey.survey_id }}'">
     <p><a href="{{ survey.vote_url }}">Vote Link</a></p>
     <h2>Results</h2>
     <div class="bar-chart" id="bar-chart" data-yes="{{ survey.yes }}" data-no="{{ survey.no }}">
