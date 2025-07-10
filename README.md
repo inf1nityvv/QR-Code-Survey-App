@@ -1,6 +1,6 @@
 # QR Code-Based Survey Application
 
-A minimal, full-stack survey app built using Python (Flask), MongoDB, Docker, and Kubernetes. It allows users to create quick surveys, generate QR codes for voting, collect responses, and auto-expire surveys after a set time. The app is built for streamlined local deployment with Minikube, supporting full-stack containerized operation and testing.
+A minimal, full-stack survey app built using Python (Flask), MongoDB, Docker, and Kubernetes. It allows users to create quick surveys, generate QR codes for voting, collect responses, and automatically clean up expired surveys after a set time. The app is built for streamlined local deployment with Minikube, supporting full-stack containerized operation and testing.
 
 ---
 
