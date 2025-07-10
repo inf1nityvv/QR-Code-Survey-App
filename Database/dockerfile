@@ -1,13 +1,21 @@
 FROM ubuntu:24.04
 
-
 RUN apt-get update && apt-get install -y curl tar ca-certificates
 
-
-RUN curl -LO https://fastdl.mongodb.org/linux/mongodb-linux-aarch64-ubuntu2404-8.0.10.tgz \
- && tar -xvzf mongodb-linux-aarch64-ubuntu2404-8.0.10.tgz \
- && mv mongodb-linux-aarch64-ubuntu2404-8.0.10/bin/* /usr/local/bin/ 
-
+RUN arch=$(uname -m) && \
+    if [ "$arch" = "aarch64" ]; then \
+        curl -LO https://fastdl.mongodb.org/linux/mongodb-linux-aarch64-ubuntu2404-8.0.10.tgz && \
+        tar -xvzf mongodb-linux-aarch64-ubuntu2404-8.0.10.tgz && \
+        mv mongodb-linux-aarch64-ubuntu2404-8.0.10/bin/* /usr/local/bin/ && \
+        rm -rf mongodb-linux-aarch64-ubuntu2404-8.0.10* ; \
+    elif [ "$arch" = "x86_64" ]; then \
+        curl -LO https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-ubuntu2404-8.0.10.tgz && \
+        tar -xvzf mongodb-linux-x86_64-ubuntu2404-8.0.10.tgz && \
+        mv mongodb-linux-x86_64-ubuntu2404-8.0.10/bin/* /usr/local/bin/ && \
+        rm -rf mongodb-linux-x86_64-ubuntu2404-8.0.10* ; \
+    else \
+        echo "Unsupported architecture: $arch" && exit 1 ; \
+    fi
 
 RUN mkdir -p /data/db
 
