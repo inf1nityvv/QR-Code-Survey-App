@@ -14,12 +14,24 @@ A minimal, full-stack survey app built using Python (Flask), MongoDB, Docker, an
     - [1. Clone the Repository](#1-clone-the-repository)
     - [2. Install Required Tools](#2-install-required-tools)
     - [3. Configure Environment Variables](#3-configure-environment-variables)
-    - [4. Build Docker Image](#4-build-docker-image)
+    - [4. Build Docker Images](#4-build-docker-images)
+      - [Backend (Flask app):](#backend-flask-app)
+      - [Database (MongoDB):](#database-mongodb)
     - [5. Start Kubernetes Cluster with Minikube](#5-start-kubernetes-cluster-with-minikube)
     - [6. Load Images into Minikube](#6-load-images-into-minikube)
-    - [7. Apply Kubernetes Manifests](#7-apply-kubernetes-manifests)
-    - [8. Port Forwarding and Access](#8-port-forwarding-and-access)
-    - [9. Access MongoDB Manually](#9-access-mongodb-manually)
+    - [7. Enable Ingress Controller](#7-enable-ingress-controller)
+    - [8. Apply Kubernetes Manifests](#8-apply-kubernetes-manifests)
+    - [9. Port Forwarding and Access](#9-port-forwarding-and-access)
+      - [Option A: Using port-forward (localhost)](#option-a-using-port-forward-localhost)
+      - [Option B: Using Ingress + `/etc/hosts` (custom domain)](#option-b-using-ingress--etchosts-custom-domain)
+      - [Option C: Using QR code on phone (Wi-Fi IP method)](#option-c-using-qr-code-on-phone-wi-fi-ip-method)
+    - [10. Access MongoDB Manually](#10-access-mongodb-manually)
+    - [11. Useful Commands for Checking and Troubleshooting](#11-useful-commands-for-checking-and-troubleshooting)
+      - [Check deployments, services, pods, ingress:](#check-deployments-services-pods-ingress)
+      - [Enable Ingress (if not already):](#enable-ingress-if-not-already)
+      - [Load updated images:](#load-updated-images)
+      - [Tunnel access (when Ingress is used):](#tunnel-access-when-ingress-is-used)
+      - [Re-apply everything cleanly:](#re-apply-everything-cleanly)
   - [Deployment Architecture](#deployment-architecture)
   - [Project Behavior](#project-behavior)
   - [Troubleshooting](#troubleshooting)
@@ -34,7 +46,6 @@ A minimal, full-stack survey app built using Python (Flask), MongoDB, Docker, an
 - Real-time results page.
 - Surveys auto-expire and are cleaned from DB and disk after 3 hours.
 - Optimized for local Minikube-based Kubernetes deployment.
-
 
 ---
 
@@ -53,29 +64,16 @@ Install the following tools before proceeding:
 
 ### 1. Clone the Repository
 
-This project is hosted on Hof University's private GitLab:  
-`https://gitlab.hof-university.de/Bakdaulet/cloud_computing_2025`
-
-Since the repository is private, Git will prompt for your GitLab credentials or personal access token.
-
 ```bash
-# Open your terminal or Git Bash
-# Navigate to your desired directory
-cd /path/to/your/projects
+cd /your/desired/path
 
-# Option 1: Clone with default folder name
 git clone https://gitlab.hof-university.de/Bakdaulet/cloud_computing_2025.git
 cd cloud_computing_2025
-
-# Option 2: Clone with custom folder name
-git clone https://gitlab.hof-university.de/Bakdaulet/cloud_computing_2025.git your-folder-name
-cd your-folder-name
 ```
 
 ### 2. Install Required Tools
 
-Ensure the following commands work:
-
+Check versions:
 ```bash
 docker --version
 minikube version
@@ -83,80 +81,119 @@ kubectl version --client
 mongosh --version
 ```
 
-If not installed, follow their official documentation to install.
-
 ### 3. Configure Environment Variables
 
-Create a `.env` file in the project root:
-
+Create `.env` in the root directory:
 ```ini
 MONGO_URI=mongodb://mongodb:27017/
 LOAD_BALANCER_HOST=survey-app.local
 ```
 
-### 4. Build Docker Image
+🔸 **Note:** If you want to access the app from your phone by scanning a QR code, replace `LOAD_BALANCER_HOST` with your machine’s **local IP address** (e.g., `172.20.10.2`)—the one shared with your phone via Wi-Fi hotspot.
 
+### 4. Build Docker Images
+
+#### Backend (Flask app):
 ```bash
 docker build -t survey-app-bakdaulet-application1:latest -f Dockerfile .
 ```
 
-### 5. Start Kubernetes Cluster with Minikube
+#### Database (MongoDB):
+```bash
+docker build -t survey-app-bakdaulet-db:latest -f ./Database/Dockerfile ./Database
+```
 
+### 5. Start Kubernetes Cluster with Minikube
 ```bash
 minikube start
-
-# Or, if Docker is not the default driver:
+# or specify driver
 minikube start --driver=docker
 ```
 
-Make sure Docker and Minikube are configured to work together.
-
 ### 6. Load Images into Minikube
-
 ```bash
 minikube image load survey-app-bakdaulet-application1:latest
+minikube image load survey-app-bakdaulet-db:latest
 ```
 
-### 7. Apply Kubernetes Manifests
+### 7. Enable Ingress Controller
+```bash
+minikube addons enable ingress
+```
 
+### 8. Apply Kubernetes Manifests
 ```bash
 kubectl apply -f kubernetes-survey-app.yaml
 ```
-
 This will deploy:
-- 2 application pods (Flask backend)
-- 1 MongoDB pod with persistent volume
-- Services (internal access)
-- Ingress (domain-based access inside Minikube)
+- 2 Flask pods
+- 1 MongoDB pod
+- Services (backend, DB)
+- Ingress routing
+- PVC for MongoDB
 
-### 8. Port Forwarding and Access
+### 9. Port Forwarding and Access
 
-To access your app:
-
+#### Option A: Using port-forward (localhost)
 ```bash
-kubectl port-forward service/application 8080:5000 -n survey-app-bakdaulet
+kubectl port-forward service/application 5000:5000 -n survey-app-bakdaulet
 ```
+Visit: `http://localhost:5000`
 
-Now open: `http://localhost:8080` in your browser.
-
-Alternatively, for domain routing via Ingress:
-
+#### Option B: Using Ingress + `/etc/hosts` (custom domain)
 ```bash
-sudo echo "127.0.0.1 survey-app.local" >> /etc/hosts
-kubectl port-forward service/application 80:5000 -n survey-app-bakdaulet
+echo "127.0.0.1 survey-app.local" | sudo tee -a /etc/hosts
 ```
+Ensure `LOAD_BALANCER_HOST` is set to `survey-app.local` in `.env`
+Then access: `http://survey-app.local`
 
-Then open `http://survey-app.local`.
+#### Option C: Using QR code on phone (Wi-Fi IP method)
+- Find your local IP:
+```bash
+ipconfig # (Windows)
+ip a | grep inet # (Linux/Mac)
+```
+- Set `.env` → `LOAD_BALANCER_HOST=172.20.10.2` (your IP)
+- Rebuild images, reload into Minikube, re-apply manifests
+- Scan QR from phone
 
-### 9. Access MongoDB Manually
-
-To inspect the DB:
-
+### 10. Access MongoDB Manually
 ```bash
 kubectl port-forward svc/mongodb 27017:27017 -n survey-app-bakdaulet
 mongosh "mongodb://localhost:27017"
 use survey_db
 db.surveys.find()
+```
+
+### 11. Useful Commands for Checking and Troubleshooting
+
+#### Check deployments, services, pods, ingress:
+```bash
+kubectl get pods -n survey-app-bakdaulet
+kubectl get svc -n survey-app-bakdaulet
+kubectl get ingress -n survey-app-bakdaulet
+```
+
+#### Enable Ingress (if not already):
+```bash
+minikube addons enable ingress
+```
+
+#### Load updated images:
+```bash
+minikube image load survey-app-bakdaulet-application1:latest
+minikube image load survey-app-bakdaulet-db:latest
+```
+
+#### Tunnel access (when Ingress is used):
+```bash
+sudo minikube tunnel
+```
+
+#### Re-apply everything cleanly:
+```bash
+kubectl delete -f kubernetes-survey-app.yaml
+kubectl apply -f kubernetes-survey-app.yaml
 ```
 
 ---
@@ -173,19 +210,21 @@ db.surveys.find()
 
 ## Project Behavior
 
-- New surveys have a timestamp in Europe/Berlin timezone.
-- QR codes expire after 3 hours and are auto-deleted from both DB and disk.
-- Vote data is updated live in MongoDB and reflected on result pages.
+- Surveys are timestamped (Europe/Berlin timezone)
+- QR codes auto-expire and are deleted (DB + filesystem)
+- Votes update MongoDB live and reflect in real time
 
 ---
 
 ## Troubleshooting
 
 | Issue | Solution |
-|------|----------|
-| `mongosh` not found in container | Use `kubectl port-forward` and connect locally |
-| QR Code not loading | Ensure static folder exists and QR generation path is valid |
-| App not reachable | Check if `kubectl port-forward` is active and correct |
-| Timestamp is UTC | MongoDB stores in UTC by default. Use `datetime.now(pytz.timezone("Europe/Berlin"))` to convert. |
+|-------|----------|
+| `mongosh` not found in container | Use local shell with `kubectl port-forward` |
+| QR not loading | Make sure static directory exists |
+| App not reachable | Check Ingress and port-forwarding |
+| QR not scannable on phone | Set `LOAD_BALANCER_HOST` to your local IP |
+| Timestamp is UTC | Use `datetime.now(pytz.timezone("Europe/Berlin"))` in Python |
 
 ---
+
